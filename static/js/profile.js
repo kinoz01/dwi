@@ -4,6 +4,7 @@ let currentProfileTab = "";
 let ProfileLimit = 6; // Consistent with activity tab
 let endProfileFetch = false;
 let scrollProfile;
+let viewedProfileUsername = "";
 
 // Change click behaviour on username/image under posts.
 function RedirectToProfile() {
@@ -114,7 +115,7 @@ function renderProfileTabs(profile, tabName) {
         "profile-posts": () => {
             profileIsLoading = false;
             dynamicContent.innerHTML = `<p>Loading ${profile.username}'s posts...</p>`;
-            fetchUserPosts(profileOffset, "profileDynamicContent");
+            fetchUserPosts(profileOffset, "profileDynamicContent", profile.username);
             return ""; // No static content for posts
         }
     };
@@ -128,6 +129,7 @@ function renderProfileTabs(profile, tabName) {
 function RenderProfile(profile) {
     const dynamicContent = document.getElementById("content");
     if (!dynamicContent) return;
+    viewedProfileUsername = profile.username;
 
     dynamicContent.innerHTML = `
         <div class="content-section">
@@ -196,13 +198,16 @@ function SetupProfileTabListeners(profile) {
 
 // Fetch user posts for both
 // profile and activity tab.
-async function fetchUserPosts(offset, content) {    
+async function fetchUserPosts(offset, content, username = "") {    
     // profileDynamicContent
     const dynamicContent = document.getElementById(content);
     if (!dynamicContent || endProfileFetch || endActivityFetch) return;
 
     try {
-        const query = `/api/get-user-posts?offset=${offset}`;
+        const params = new URLSearchParams();
+        params.append("offset", offset ?? 0);
+        if (username) params.append("username", username);
+        const query = `/api/get-user-posts?${params.toString()}`;
         const res = await fetch(query);
 
         if (!res.ok) return;
@@ -235,7 +240,7 @@ async function fetchUserPosts(offset, content) {
 // If close to bottom, load more posts (lazy loading).
 function handleProfileScroll() {
     const urlParams = new URLSearchParams(window.location.search);
-    const username = urlParams.get("user");
+    const username = urlParams.get("user") || viewedProfileUsername;
 
     // If we're already loading, skip
     if (profileIsLoading) return;
@@ -249,7 +254,7 @@ function handleProfileScroll() {
         // only if we're on the "profile-posts" tab
         if (currentProfileTab === "profile-posts") {
             profileIsLoading = true;
-            fetchUserPosts(profileOffset, "profileDynamicContent")
+            fetchUserPosts(profileOffset, "profileDynamicContent", username)
                 .then(() => {
                     profileOffset += ProfileLimit;
                 })

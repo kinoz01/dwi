@@ -64,8 +64,8 @@ async function HandleNewPost(e, categories, clearTags) {
                 profileOffset = 0;
                 endProfileFetch = false;
                 const urlParams = new URLSearchParams(window.location.search);
-                const username = urlParams.get("user");
-                fetchUserPosts(profileOffset, "profileDynamicContent")
+                const username = urlParams.get("user") || (typeof viewedProfileUsername !== "undefined" ? viewedProfileUsername : "");
+                fetchUserPosts(profileOffset, "profileDynamicContent", username)
                     .then(() => {
                         profileOffset += ProfileLimit;
                     })

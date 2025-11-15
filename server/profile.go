@@ -103,11 +103,22 @@ func GetUserPosts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	targetUsername := r.URL.Query().Get("username")
+
 	// Read "offset" query param (default 0 if missing)
 	offsetParam := r.URL.Query().Get("offset")
 	offset, err := strconv.Atoi(offsetParam)
 	if err != nil {
 		offset = 0
+	}
+
+	targetUserID := user.ID
+	if targetUsername != "" {
+		targetUserID = GetUserID(targetUsername)
+		if targetUserID == 0 {
+			JsonError(w, "User not found", http.StatusNotFound, nil)
+			return
+		}
 	}
 
 	rows, err := DB.Query(`
@@ -118,7 +129,7 @@ func GetUserPosts(w http.ResponseWriter, r *http.Request) {
       	ORDER BY p.id DESC
       	LIMIT ?
       	OFFSET ?
-    `, user.ID, ProfileLimit, offset) // ProfileLImit = 6 (activity.go)
+    `, targetUserID, ProfileLimit, offset) // ProfileLimit = 6 (activity.go)
 	if err != nil {
 		JsonError(w, "Failed to get user's posts", http.StatusInternalServerError, err)
 		return
